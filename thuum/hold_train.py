@@ -81,13 +81,12 @@ def pack_corpus(dirs, split, path):
 
 
 class Aug:
-    def __init__(self, seed, work, quick=0.0):
-        self.rng, self.quick = np.random.default_rng(seed), quick
+    def __init__(self, work, quick=0.0):
+        self.quick = quick
         self.rirs = np.load(Path(work) / 'rirs.npy', mmap_mode='r')
         self.noise = np.load(Path(work) / 'noise.npy', mmap_mode='r')
 
-    def __call__(self, pcm):
-        r = self.rng
+    def __call__(self, pcm, r):
         if r.random() < self.quick:
             pcm = stretch(pcm, r.uniform(1.0, 1.8))
         x = pcm.astype(np.float32) / 32768
@@ -115,23 +114,20 @@ class Aug:
         return (y / (np.abs(y).max() + 1e-6) * r.uniform(0.05, 0.95)).astype(np.float32)
 
 
-class Data(torch.utils.data.IterableDataset):
+class Data(torch.utils.data.Dataset):
     def __init__(self, audio, spans, targets, batch, seed, work, quick):
-        self.audio, self.spans, self.targets, self.batch, self.seed, self.work, self.quick = audio, spans, targets, batch, seed, work, quick
+        self.audio, self.spans, self.targets, self.batch, self.seed, self.aug = audio, spans, targets, batch, seed, Aug(work, quick)
 
-    def __iter__(self):
-        w = torch.utils.data.get_worker_info()
-        seed = self.seed * 1000 + (w.id if w else 0)
-        aug, rng = Aug(seed, self.work, self.quick), random.Random(seed)
-        while True:
-            items = [(np.asarray(self.audio[slice(*self.spans[i])]), self.targets[i]) for i in (rng.randrange(len(self.spans)) for _ in range(self.batch))]
-            xs = [aug(c) for c, _ in items]
-            L = torch.tensor([len(x) for x in xs])
-            X = torch.zeros(len(xs), int(L.max()))
-            for i, x in enumerate(xs):
-                X[i, :len(x)] = torch.from_numpy(x)
-            T = [torch.tensor(t) for _, t in items]
-            yield X, L, torch.cat(T), torch.tensor([len(t) for t in T])
+    def __getitem__(self, step):
+        rng = np.random.default_rng((self.seed, step))
+        items = [(np.asarray(self.audio[slice(*self.spans[i])]), self.targets[i]) for i in rng.integers(len(self.spans), size=self.batch)]
+        xs = [self.aug(c, rng) for c, _ in items]
+        L = torch.tensor([len(x) for x in xs])
+        X = torch.zeros(len(xs), int(L.max()))
+        for i, x in enumerate(xs):
+            X[i, :len(x)] = torch.from_numpy(x)
+        T = [torch.tensor(t) for _, t in items]
+        return X, L, torch.cat(T), torch.tensor([len(t) for t in T])
 
 
 def score(net, pcms):
@@ -158,9 +154,9 @@ def synthetic_heldout(corpus, work, n=1200):
     valid = {tuple(t): label for label, t in zip(LABELS, targets(TABLE).values())}
     idx = [i for i, t in enumerate(tg) if tuple(t) in valid]
     idx = sorted(np.random.default_rng(6237).choice(idx, min(n, len(idx)), replace=False))
-    aug = Aug(6237, work)
+    aug, rng = Aug(work), np.random.default_rng(6237)
     for k, i in enumerate(idx):
-        yield dict(id=f'synthetic-{k}', phrase=valid[tuple(tg[i])], set='synthetic'), np.clip(aug(clips[i]) * 32767, -32768, 32767).astype(np.int16)
+        yield dict(id=f'synthetic-{k}', phrase=valid[tuple(tg[i])], set='synthetic'), np.clip(aug(clips[i], rng) * 32767, -32768, 32767).astype(np.int16)
 
 
 def bonus_sweep(rows):
@@ -272,6 +268,10 @@ def save_checkpoint(path, **state):
     os.replace(path + '.tmp', path)
 
 
+def batches(data, start, steps, workers):
+    return enumerate(torch.utils.data.DataLoader(data, batch_size=None, sampler=range(start, steps), num_workers=workers, prefetch_factor=4, multiprocessing_context='fork'), start)
+
+
 def train(a):
     torch.manual_seed(6237); torch.set_num_threads(a.threads)
     audio, spans, targets, voices = pack_corpus(a.corpus, 'train', Path(a.work) / (Path(a.out).name + '.train-audio.npy'))
@@ -284,7 +284,6 @@ def train(a):
     kept = ema.module if ema else net
     opt = torch.optim.AdamW([dict(params=net.encoder.parameters(), lr=a.lr), dict(params=net.head.parameters(), lr=a.lr * 5)], weight_decay=0.01)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1, (s + 1) / 500) * 0.5 * (1 + math.cos(math.pi * min(1, s / a.steps))))
-    dl = torch.utils.data.DataLoader(Data(audio, spans, targets, a.batch, 6237, a.work, a.quick), batch_size=None, num_workers=a.workers, prefetch_factor=4, multiprocessing_context='fork')
     held = list(synthetic_heldout(a.corpus[0], a.work, 400))
     start = 0
     if os.path.exists(a.out + '.ckpt'):
@@ -294,9 +293,7 @@ def train(a):
             ema.load_state_dict(ck['ema'])
         print('resumed at', start, flush=True)
     t0, smooth = time.time(), None
-    for step, (X, L, T, TL) in enumerate(dl, start):
-        if step >= a.steps:
-            break
+    for step, (X, L, T, TL) in batches(Data(audio, spans, targets, a.batch, 6237, a.work, a.quick), start, a.steps, a.workers):
         lp, fl = net(X.to(a.device), L.to(a.device))
         loss = F.ctc_loss(lp.transpose(0, 1).float().cpu(), T, fl.cpu(), TL, blank=0, zero_infinity=True)
         opt.zero_grad(); loss.backward(); nn.utils.clip_grad_norm_(net.parameters(), 1.0); opt.step(); sched.step()

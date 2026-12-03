@@ -4,19 +4,19 @@ The pinned classifier (`data/hold-classifier.json`) is a uniform weight soup of 
 
 ## Dependencies
 
-Beyond `requirements-dev.txt`: torch, transformers, onnx, onnxscript, scipy and soundfile; espeak-ng, flite and sox on the path; the ten cleared Piper voices from [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices) and their `.onnx.json` files in the directory named by `THUUM_PIPER_VOICES`; and [OpenSLR 28](https://www.openslr.org/28/) (`RIRS_NOISES`). The VITS VCTK model downloads from Hugging Face at its pinned revision.
+Beyond `requirements-dev.txt`: transformers, onnx, onnxscript and soundfile; espeak-ng, flite and sox on the path; the ten cleared Piper voices from [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices) and their `.onnx.json` files in the directory named by `THUUM_PIPER_VOICES`; and [OpenSLR 28](https://www.openslr.org/28/) (`RIRS_NOISES`). The VITS VCTK model downloads from Hugging Face at its pinned revision.
 
 ## Corpus
 
 `python3 -m thuum.hold_corpus <out>` synthesises dragon-word sequences with eSpeak NG (8 English dialects × 16 variants), flite (5 voices), the cleared Piper voices and VITS VCTK (109 speakers). 70% of the sequences are valid shout prefixes and 30% random dragon-word sequences of one to four words. Each uses the IPA route (phonemes from `data/lexicon.json`) or the text route (the spelling read as English) at random; some are synthesised word by word and joined with short gaps, the rest as one phrase. About 6% of voices are held out by a hash of the voice id.
 
-Options: `--per-voice` sequences per voice, `--single` the fraction of one-word sequences, `--oo` the probability that the IPA route reads the short u as long, `--fast` the probability of fast speech, `--engines` the engines to voice. `thuum.hold_corpus` voices only its fixed list of cleared voices, and `thuum.hold_train` refuses a corpus file from any other voice.
+Options: `--per-voice` sequences per voice, `--single` the fraction of one-word sequences, `--oo` the probability that the IPA route reads the short u as long, `--fast` the probability of fast speech, `--engines` the engines to voice. A directory holds one file per voice, which records `--per-voice`, `--single`, `--oo`, `--fast` and a hash of the lexicon and shout table; rerunning into an existing directory keeps a voice's file when all of these match and regenerates it otherwise. Training reads every `.npz` in a corpus directory, so a run stops and names any file there that it would not regenerate and that does not match its request: a file for no voice, or one for a voice outside `--engines`. `thuum.hold_corpus` voices only its fixed list of cleared voices, and `thuum.hold_train` refuses a corpus file from any other voice.
 
 `python3 -m thuum.hold_train noise <RIRS_NOISES> <work>` packs the simulated and Aachen room responses and the public-domain point-source noises. Training augments every draw with tempo and pitch changes, saturation, those room responses and noises at 0–30 dB SNR, filtering, and hold-like silence before and after.
 
 ## Recipe
 
-Each run starts from `UsefulSensors/moonshine-base` and trains 10,000 steps of batch 32, warmup then cosine. `--quick p` time-compresses a draw by 1.0–1.8x with the pitch kept, with probability p; `--ema d` saves an exponential moving average of the weights.
+Each run starts from `UsefulSensors/moonshine-base` and trains 10,000 steps of batch 32, warmup then cosine. `--quick p` time-compresses a draw by 1.0–1.8x with the pitch kept, with probability p; `--ema d` saves an exponential moving average of the weights. `train` checkpoints every `--eval-every` steps and resumes from `<out>.ckpt` when it exists. Each batch is drawn from the seed and its step number alone, so a resumed run trains on the same batches from its resume step as an uninterrupted run, whatever `--workers` is.
 
 | Run | Corpora | Options |
 | --- | --- | --- |

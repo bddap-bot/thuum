@@ -48,6 +48,78 @@ class FastCorpusTest(unittest.TestCase):
         self.assertLess(fast_len.mean(), 0.75 * slow_len.mean())
 
 
+class CorpusCacheTest(unittest.TestCase):
+    @staticmethod
+    def synth(engine, voice, speaker, words, route, slow, rng, piper, tmp, oo=False):
+        import numpy as np
+        return np.sin(np.arange(4000 * len(words)) * 0.3).astype(np.float32), 16000
+
+    def run_job(self, out, per_voice, single=0.0):
+        import numpy as np
+        with patch.object(C, 'synth', self.synth):
+            vid, n = C.job(('espeak', 'en-us', None, per_voice, single, 0.0, 0.0, out))
+        [path] = Path(out).glob('*.npz')
+        return n, len(json.loads(str(np.load(path)['meta']))['clips']), path.read_bytes()
+
+    def test_an_unchanged_request_reuses_the_file(self):
+        with tempfile.TemporaryDirectory() as out:
+            _, _, first = self.run_job(out, 4)
+            self.assertEqual(self.run_job(out, 4), (-1, 4, first))
+
+    def test_a_changed_clip_count_regenerates(self):
+        with tempfile.TemporaryDirectory() as out:
+            self.run_job(out, 4)
+            self.assertEqual(self.run_job(out, 8)[:2], (8, 8))
+
+    def test_a_changed_option_replaces_the_file(self):
+        with tempfile.TemporaryDirectory() as out:
+            _, _, first = self.run_job(out, 4)
+            n, _, second = self.run_job(out, 4, single=1.0)
+            self.assertEqual(n, 4)
+            self.assertNotEqual(second, first)
+
+    def test_an_unreadable_file_regenerates(self):
+        with tempfile.TemporaryDirectory() as out:
+            self.run_job(out, 4)
+            [path] = Path(out).glob('*.npz')
+            path.write_bytes(path.read_bytes()[:100])
+            self.assertEqual(self.run_job(out, 4)[:2], (4, 4))
+
+    def test_a_changed_shout_table_regenerates(self):
+        with tempfile.TemporaryDirectory() as out:
+            _, _, first = self.run_job(out, 4)
+            label = C.LABELS[0]
+            with patch.dict(C.TABLE, {label: C.TABLE[C.LABELS[1]]}):
+                n, _, second = self.run_job(out, 4)
+            self.assertEqual(n, 4)
+            self.assertNotEqual(second, first)
+
+    def test_a_file_that_is_not_one_voice_stops_the_run(self):
+        with tempfile.TemporaryDirectory() as out:
+            (Path(out) / 'other.npz').write_bytes(b'')
+            with patch.object(C, 'voices', lambda: [('espeak', 'en-us', None)]), patch('sys.argv', ['hold_corpus', out]):
+                with self.assertRaises(SystemExit) as e:
+                    C.main()
+            self.assertIn('other.npz', str(e.exception))
+
+    def test_another_engine_s_stale_file_stops_the_run(self):
+        with tempfile.TemporaryDirectory() as out:
+            self.run_job(out, 4)
+            with patch.object(C, 'voices', lambda: [('espeak', 'en-us', None), ('flite', 'slt', None)]), \
+                    patch('sys.argv', ['hold_corpus', out, '--per-voice', '8', '--engines', 'flite']):
+                with self.assertRaises(SystemExit) as e:
+                    C.main()
+            self.assertIn(C.file_name('espeak:en-us'), str(e.exception))
+
+    def test_a_changed_lexicon_regenerates(self):
+        with tempfile.TemporaryDirectory() as out:
+            _, _, first = self.run_job(out, 4)
+            with patch.dict(C.LEX, zun=dict(C.LEX['zun'], espeak_phonemes='zu:n')):
+                n, _, second = self.run_job(out, 4)
+            self.assertEqual(n, 4)
+            self.assertNotEqual(second, first)
+
+
 class VoiceLicenceTest(unittest.TestCase):
     def test_only_cleared_piper_models_are_voiced(self):
         with tempfile.TemporaryDirectory() as d:

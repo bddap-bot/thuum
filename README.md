@@ -12,7 +12,7 @@ Requires [SKSE](https://skse.silverlock.org/) (SKSE VR for Skyrim VR); supported
 
 The plugin is Rust, cross-compiled to Windows from Linux with Nix; the Python package holds the training, evaluation and packaging tools.
 
-Prerequisites: Linux with [Nix](https://nixos.org/download/) and a `nixpkgs` channel (`plugin/shell.nix` imports `<nixpkgs>` and provides rustup and the MinGW-w64 cross compiler; rustup installs the toolchain `plugin/rust-toolchain.toml` pins), Python 3.11 or later, and `sox` on `PATH` for `tests/test_tempo.py`. Training has its own requirements ([Training](docs/training.md)).
+Prerequisites: Linux with [Nix](https://nixos.org/download/) and a `nixpkgs` channel (`plugin/shell.nix` imports `<nixpkgs>` and provides rustup and the MinGW-w64 cross compiler; rustup installs the toolchain `plugin/rust-toolchain.toml` pins), Python 3.11 or later, and `sox` on `PATH` for the tests. Training has its own requirements ([Training](docs/training.md)).
 
 ```console
 pip install -r requirements-dev.txt

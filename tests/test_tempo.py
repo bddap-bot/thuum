@@ -19,6 +19,12 @@ class TempoTest(unittest.TestCase):
         self.assertTrue(np.array_equal(fast[-tempo.TRAIL:], pcm[end:end + tempo.TRAIL]))
         self.assertAlmostEqual(len(fast) - LEAD - tempo.TRAIL, len(speech) / 1.5, delta=320)
 
+    def test_stretch_is_repeatable(self):
+        pcm = np.random.default_rng(1).integers(-9000, 9000, 16000).astype(np.int16)
+        first = tempo.stretch(pcm, 1.4)
+        for _ in range(4):
+            self.assertTrue(np.array_equal(tempo.stretch(pcm, 1.4), first))
+
 
 if __name__ == "__main__":
     unittest.main()

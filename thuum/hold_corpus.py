@@ -1,4 +1,4 @@
-import argparse, hashlib, json, os, random, re, subprocess, tempfile, wave
+import argparse, hashlib, json, os, random, re, subprocess, tempfile, wave, zipfile
 from functools import lru_cache
 from multiprocessing import Pool
 from pathlib import Path
@@ -156,12 +156,34 @@ def sequences(rng, n, single=0.0):
     return out
 
 
+def voice_id(engine, voice, speaker):
+    return f'{engine}:{voice}' + ('' if speaker is None else f':{speaker}')
+
+
+def file_name(vid):
+    return hashlib.sha256(vid.encode()).hexdigest()[:16] + '.npz'
+
+
+def recipe_of(per_voice, single, oo, fast):
+    sources = json.dumps([LEX, {label: TABLE[label].words for label in LABELS}], sort_keys=True)
+    return dict(per_voice=per_voice, single=single, oo=oo, fast=fast, sources=hashlib.sha256(sources.encode()).hexdigest())
+
+
+def recorded(path):
+    try:
+        with open(path, 'rb') as f, np.load(f) as d:
+            return json.loads(str(d['meta'])).get('recipe')
+    except (OSError, ValueError, KeyError, EOFError, TypeError, AttributeError, zipfile.BadZipFile):
+        return None
+
+
 def job(args):
     engine, voice, speaker, per_voice, single, oo, fast, out = args
-    vid = f'{engine}:{voice}' + ('' if speaker is None else f':{speaker}')
+    vid = voice_id(engine, voice, speaker)
     variant = (f':{single}' if single else '') + (f':oo{oo}' if oo else '') + (f':fast{fast}' if fast else '')
-    path = Path(out) / (hashlib.sha256((vid + variant).encode()).hexdigest()[:16] + '.npz')
-    if path.exists():
+    path = Path(out) / file_name(vid)
+    recipe = recipe_of(per_voice, single, oo, fast)
+    if recorded(path) == recipe:
         return vid, -1
     rng = random.Random(f'6237:{vid}' + variant)
     piper = Piper(voice) if engine == 'piper' else Vits(voice) if engine == 'vits' else None
@@ -199,8 +221,11 @@ def job(args):
             clips.append(np.clip(x * 32767, -32768, 32767).astype(np.int16))
             meta.append(dict(words=list(words), route=route, separated=separated, bounds=bounds, oo=long, fast=quick))
     offs = np.cumsum([0] + [len(c) for c in clips])
-    np.savez(path, audio=np.concatenate(clips) if clips else np.zeros(0, np.int16), offsets=offs,
-             meta=json.dumps(dict(voice=vid, split=split_of(vid), clips=meta)))
+    tmp = path.with_name(f'{path.name}.{os.getpid()}.tmp')
+    with open(tmp, 'wb') as f:
+        np.savez(f, audio=np.concatenate(clips) if clips else np.zeros(0, np.int16), offsets=offs,
+                 meta=json.dumps(dict(voice=vid, split=split_of(vid), recipe=recipe, clips=meta)))
+    os.replace(tmp, path)
     return vid, len(clips)
 
 
@@ -215,7 +240,13 @@ def main():
     parser.add_argument('--engines', nargs='+', default=['espeak', 'flite', 'piper', 'vits'], help='voice only these engines')
     args = parser.parse_args()
     Path(args.output).mkdir(parents=True, exist_ok=True)
-    vs = [v for v in voices() if v[0] in args.engines]
+    every = voices()
+    vs = [v for v in every if v[0] in args.engines]
+    names, voiced = ({file_name(voice_id(*v)) for v in group} for group in (every, vs))
+    recipe = recipe_of(args.per_voice, args.single, args.oo, args.fast)
+    kept = sorted(f.name for f in Path(args.output).glob('*.npz') if f.name not in names or f.name not in voiced and recorded(f) != recipe)
+    if kept:
+        raise SystemExit(f'{args.output} holds files from other inputs that this run would not replace, and training reads every file there: {" ".join(kept)}; remove them or use a new directory')
     random.Random(6237).shuffle(vs)
     with Pool(args.procs) as p:
         for i, (vid, n) in enumerate(p.imap_unordered(job, [(e, v, s, args.per_voice, args.single, args.oo, args.fast, args.output) for e, v, s in vs])):

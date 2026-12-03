@@ -16,7 +16,7 @@ FACTORS = (1.0, 1.25, 1.5, 1.75)
 def stretch(pcm, factor):
     if factor == 1.0:
         return pcm
-    out = subprocess.run(['sox', '-q', '-t', 'raw', '-r', '16000', '-e', 'signed', '-b', '16', '-c', '1', '-',
+    out = subprocess.run(['sox', '-q', '-R', '-t', 'raw', '-r', '16000', '-e', 'signed', '-b', '16', '-c', '1', '-',
                           '-t', 'raw', '-', 'tempo', '-s', str(factor)], input=pcm.astype('<i2').tobytes(),
                          capture_output=True, check=True).stdout
     return np.frombuffer(out, '<i2')
