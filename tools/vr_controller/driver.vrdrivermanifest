@@ -1,0 +1,7 @@
+{
+  "alwaysActivate": true,
+  "name": "thuum_controller",
+  "directory": "",
+  "resourceOnly": false,
+  "hmd_presence": []
+}

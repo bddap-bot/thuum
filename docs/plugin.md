@@ -71,6 +71,14 @@ The shipped DLL exports only the SKSE entry points. `--features probe` adds the 
 - `plugin/windows-audio.ps1 list|default <name>|visible <name> <0|1>` lists capture endpoints and, through the undocumented `IPolicyConfig` interface, sets the default or disables and re-enables an endpoint.
 - `plugin/windows-load.ps1 <dll>` loads a DLL with `LoadLibraryW`, resolves the SKSE exports and `thuum_probe`, and lists the modules the load pulled in.
 
+## Probing in Skyrim VR
+
+`tools/vr_controller/` holds the Shout binding and plays recorded holds into a streamed headset's microphone, with no one wearing the headset. It is test tooling around the game, not part of the plugin, so it sits under `tools/`.
+
+- `build.sh [dir]` builds `thuum_controller` (into `.scratch/thuum_controller` by default), a SteamVR driver that adds a left and a right controller of the Vive controller type, so SteamVR applies its own legacy Vive bindings. Their `menu`, `grip` and `trigger` buttons follow UDP lines on `127.0.0.1:47811`, such as `R grip 1` and `R grip 0`. Skyrim VR's Shout on a Vive controller is the right grip. The driver is always activated, so while it is registered every SteamVR session has the two controllers: register the built directory in `external_drivers` of `~/.config/openvr/openvrpaths.vrpath` with SteamVR stopped, and take it out, again with SteamVR stopped, when done.
+- `python3 -m tools.vr_controller.holds program <out.wav> <schedule.json> <clips…>` joins 16 kHz mono hold clips, 4 s apart, after a 1 kHz mark. `… holds feed <out.wav> <fifo>` writes the program at real time into a PulseAudio `module-pipe-source` on the headset; moving the streaming client's microphone input to that source sends the clips over the headset's real microphone stream. `… holds run <schedule.json> <recording.raw> --recorder 'parecord -d <source>'` records the PC's capture source beside the game, finds the mark in it and holds the right grip from 0.5 s before each clip to 0.6 s after it.
+- With no one wearing the headset, SteamVR gives no app input while its dashboard is open; close the dashboard before driving the binding.
+
 ## Measured behaviour
 
 - Classification of a 1/2/3/4 s hold takes about 50/70–100/100–150/180–230 ms on an x86-64 CPU, under Proton and on native Windows alike.
@@ -78,3 +86,7 @@ The shipped DLL exports only the SKSE entry points. `--features probe` adds the 
 - During play the recognizer thread used about 4% of one core; listening with no hold, under 2%.
 - Capture follows the default source under Proton through a source switch, a source removal and an audio-server restart, and reopens on native Windows when the default endpoint is disabled, changed or re-enabled, after a Windows Audio restart, and when the first endpoint appears after starting with none.
 - An hour of game dialogue, music and effects played into the microphone with no press made no decision.
+- In Skyrim VR streamed to a Steam Frame, unworn, with the scripted grip on the VR Shout binding and 57 held-out human shout holds (10 shouts at every word count, two takes of most) played into the headset's microphone stream: every hold was owned and decided, all 57 to the spoken entry; 55 fired and 2 (Slow Time at three words while the previous Slow Time still ran) were refused by the game's voice check. Release to firing: median 319 ms, p95 377 ms, maximum 482 ms. The same program through the keyboard Shout key in the same stream: 56 of 57 correct (one two-word Kyne's Peace decided as three words), median 312 ms, p95 372 ms.
+- The game captured the streamed microphone (the PC's `vrlink-source`, its default source while streaming) while a second client recorded the same source throughout.
+- A trigger press during a VR hold leaves the hold to fire. A menu opened by another controller button during a hold swallows that hold's release; the next grip closes the menu (grip is Cancel in menus) and its release decides the old hold.
+- GPU frame time (SteamVR compositor, game and compositor together, median of 5 s windows) at the same spot: thuum absent, 7.03 ms at 115 fps; thuum loaded and listening with no hold, 7.67 ms at 110 fps; later in that launch, during the 57-hold run, 7.20 ms at 112 fps. Within the one launch, classifying 57 holds did not raise it; the 0.2 to 0.6 ms between launches is the same size as the 0.5 ms between two windows of one launch.

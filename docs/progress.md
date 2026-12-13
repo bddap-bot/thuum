@@ -10,7 +10,7 @@ This checklist mirrors the project's tracking issue. The acceptance bars are in 
 - [x] 6. One-file package: the mod-manager archive with `thuum.dll` and `thuum.esp`, licence audit and notices, clean-prefix install and removal.
 - [x] 7. Cut: integration with a large mod list.
 - [x] 8. Framerate-only graphics experiment: DLSS super resolution and fixed foveated rendering, each measured against the vanilla stack; neither raised framerate.
-- [ ] 9. VR integration: the Skyrim VR Shout binding is the hold; controller coexistence, shared capture, latency and GPU load checked on a real headset stream.
+- [x] 9. VR integration: the Skyrim VR Shout binding is the hold; controller coexistence, shared capture, latency and GPU load checked on a real headset stream.
 - [x] 10. Cut: gameplay-host setup is outside this project.
 - [ ] 11. Headset gameplay acceptance: the accuracy bar, the no-hold zero-firing hour, all strengths, the 100-hold run and release-to-firing p95 below 500 ms, sustained play, restart and reconnect, on a real headset.
 - [ ] 12. Nexus publication: the free release with pinned archive and hash, redistribution permissions, compatibility, notices and clean-install evidence, published and its download verified.
