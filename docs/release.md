@@ -17,7 +17,7 @@ The upload is the archive `python3 -m thuum package` builds from the release com
 - No Address Library is needed.
 - `thuum.esp` is ESL-flagged with `Skyrim.esm` as its only master. Skyrim VR has no light plugins of its own: it loads there in a full slot, and in a light slot with Skyrim VR ESL Support ([plugin.md](plugin.md)).
 - The archive's root is the `Data` layout, which mod managers install as is. It was checked by extracting it into `Data`; installation through a mod manager is not yet shown.
-- Not yet shown: a headset's own microphone and the motion-controller Shout binding, and gameplay acceptance on a headset ([progress.md](progress.md)).
+- Not yet shown: a headset's own microphone, and gameplay acceptance on a headset ([progress.md](progress.md)).
 
 ## Redistribution
 
@@ -54,7 +54,7 @@ Description:
 >
 > One DLL with the recognizer built in, running on the CPU on its own thread. It recognizes speech only while you hold the button. Nothing to download, start or calibrate; it uses your default microphone.
 >
-> Supports the Steam releases of Skyrim Special Edition 1.7.104 and Skyrim VR 1.4.15; any other version is left alone. Early release: one-word shouts are the least reliable, and in VR the motion-controller binding and a headset's own microphone are not yet tested.
+> Supports the Steam releases of Skyrim Special Edition 1.7.104 and Skyrim VR 1.4.15; any other version is left alone. Early release: one-word shouts are the least reliable, and in VR a headset's own microphone is not yet tested.
 >
 > Free, MIT licensed. Not affiliated with Bethesda.
 
