@@ -2,13 +2,13 @@
 
 **BLOCKS:** none. The shipped software (all 103 linked crates, Rust std, MinGW-w64 runtime, libgcc/libgcc_eh, Moonshine base weights) is redistributable with notices, and the pinned classifier, `hold-classifier-accent-r3`, was trained only on licence-cleared sources.
 
-**NEEDS NOTICE:** MIT crates (100 of 103 elect MIT incl. Unlicense/BlueOak/0BSD/BSD-2/Zlib choices; copyright lines in NOTICE) · Apache-2.0-only crates prost 0.11.9, safetensors 0.6.2 (license text) · the Khronos NNEF standard library that tract-nnef embeds (Apache-2.0; license text and copyright line) · zlib-rs 0.6.8 (Zlib; notice only strictly required for source, included) · Rust standard library (MIT + Unicode-3.0 tables in core + musl notices in libm/compiler_builtins) · MinGW-w64 runtime (COPYING.MinGW-w64-runtime.txt clause 2 requires reproduction in binary distributions) · Moonshine base (MIT, "Copyright (c) 2025 Useful Sensors, Inc. (dba Moonshine AI)") · CC BY 4.0 attribution for LibriTTS and VCTK (good practice; whether attribution is legally owed for weights trained on synthetic output is itself uncertain). libgcc: no notice required (GCC Runtime Library Exception), listed for information.
+**NEEDS NOTICE:** MIT crates (100 of 103 elect MIT incl. Unlicense/BlueOak/0BSD/BSD-2/Zlib choices; copyright lines in NOTICE) · Apache-2.0-only crates prost 0.11.9, safetensors 0.6.2 (license text) · the Khronos NNEF standard library that tract-nnef embeds (Apache-2.0; license text and copyright line) · zlib-rs 0.6.8 (Zlib; notice only strictly required for source, included) · Rust standard library (MIT + Unicode-3.0 tables in core + musl notices in libm/compiler_builtins) · MinGW-w64 runtime (COPYING.MinGW-w64-runtime.txt clause 2 requires reproduction in binary distributions) · Moonshine base (MIT, "Copyright (c) 2025 Useful Sensors, Inc. (dba Moonshine AI)") · CC BY 4.0 attribution for LibriTTS, Hi-Fi TTS and VCTK (good practice; whether attribution is legally owed for weights trained on synthetic output is itself uncertain). libgcc: no notice required (GCC Runtime Library Exception), listed for information.
 
 **UNCERTAIN:** Moonshine base upstream training data ("200,000 hours ... collected from the internet") — upstream's risk, published MIT; low.
 
 **Training sources of the pin**, each checked for its licence and its training lineage ([training.md](training.md)):
 - eSpeak NG and flite.
-- The Piper voices libritts high (CC BY 4.0, trained from scratch); ljspeech, kristin, norman and cori (public domain, trained from scratch); john (public domain, fine-tuned from kristin); no_NO nvcc, sv_SE nst and nl_BE rdh (CC0, trained from scratch); and nl_NL alex (CC0, fine-tuned from rdh).
+- The Piper voices libritts high (CC BY 4.0, trained from scratch); cori (CC BY 4.0, fine-tuned from a base trained on the same recordings); ljspeech, kristin and norman (public domain, trained from scratch); john (public domain, fine-tuned from kristin); no_NO nvcc, sv_SE nst and nl_BE rdh (CC0, trained from scratch); and nl_NL alex (CC0, fine-tuned from rdh).
 - The official VITS VCTK model (MIT, trained end to end on VCTK 0.92, CC BY 4.0).
 - The simulated and Aachen room responses and the public-domain point-source noises.
 
@@ -59,11 +59,11 @@
 | Moonshine upstream pretraining data (200k h internet audio + open HF datasets) | trained the base model | not stated per dataset | HF model card "Training Data" | none for us | uncertain (low; upstream released MIT) |
 | hold-classifier lineage: accent-r3 = a uniform soup of ten runs, each from moonshine-base, exported with only `fx_node` node metadata | trained the model | — | [training.md](training.md) | — | — |
 | Piper (rhasspy/piper) engine | tool only | MIT (piper-voices repo card `license: mit`) | https://huggingface.co/api/models/rhasspy/piper-voices | none | no |
-| Piper en_US libritts high (904 spk) | trained the model (synthetic speech) | CC BY 4.0 (LibriTTS); trained from scratch | MODEL_CARD https://huggingface.co/rhasspy/piper-voices/raw/main/en/en_US/libritts/high/MODEL_CARD; https://www.openslr.org/60/ | attribution (done in NOTICE) | no |
+| Piper en_US libritts high (904 spk) | trained the model (synthetic speech) | CC BY 4.0 (LibriTTS); trained from scratch | MODEL_CARD https://huggingface.co/rhasspy/piper-voices/raw/5ec43b186ef915a195d3ddbcfd9916e76c503c3f/en/en_US/libritts/high/MODEL_CARD; https://www.openslr.org/60/ | attribution (done in NOTICE) | no |
 | Piper en_US ljspeech medium | trained the model | public domain (LJ Speech); trained from scratch | MODEL_CARD .../en_US/ljspeech/medium/MODEL_CARD | none | no |
 | Piper en_US kristin, norman medium | trained the model | LibriVox public domain; trained from scratch | MODEL_CARD .../en_US/kristin/medium/MODEL_CARD, .../en_US/norman/medium/MODEL_CARD | none | no |
 | Piper en_US john medium | trained the model | LibriVox public domain; fine-tuned from kristin | MODEL_CARD .../en_US/john/medium/MODEL_CARD | none | no |
-| Piper en_GB cori medium | trained the model | LibriVox public domain; trained from scratch | MODEL_CARD .../en_GB/cori/medium/MODEL_CARD | none | no |
+| Piper en_GB cori medium | trained the model | CC BY 4.0 (Hi-Fi TTS, reader 92); fine-tuned from the hifi_tts_92 base, trained on the same recordings | MODEL_CARD .../en_GB/cori/medium/MODEL_CARD; https://www.openslr.org/109/ | attribution (done in NOTICE) | no |
 | Piper no_NO nvcc (10 spk), sv_SE nst, nl_BE rdh medium | trained the model | CC0; trained from scratch | MODEL_CARD .../no/no_NO/nvcc/medium/MODEL_CARD, .../sv/sv_SE/nst/medium/MODEL_CARD, .../nl/nl_BE/rdh/medium/MODEL_CARD | none | no |
 | Piper nl_NL alex medium | trained the model | CC0; fine-tuned from nl_BE rdh | MODEL_CARD .../nl/nl_NL/alex/medium/MODEL_CARD | none | no |
 | VITS VCTK (kakao-enterprise/vits-vctk at 31b5319, 109 spk) | trained the model (synthetic speech) | weights MIT; trained end to end by the official VITS code (MIT) on VCTK 0.92, CC BY 4.0, no pretrained component | https://huggingface.co/kakao-enterprise/vits-vctk (`license: mit`); https://github.com/jaywalnut310/vits; https://datashare.ed.ac.uk/handle/10283/3443 | MIT notice and VCTK attribution (done in NOTICE) | no |
@@ -103,9 +103,9 @@ The repository, unlike the archive, also holds test and data files. None is thir
 - Rust: toolchain 1.99.0 share/doc/rust/COPYRIGHT-library.html, licenses/.
 - mingw-w64 v13.0.0 and gcc-14.3.0 source tarballs, as packaged by nixpkgs.
 - https://huggingface.co/api/models/UsefulSensors/moonshine-base ; https://huggingface.co/UsefulSensors/moonshine-base ; https://github.com/moonshine-ai/moonshine/blob/main/LICENSE
-- https://huggingface.co/rhasspy/piper-voices (the MODEL_CARDs of the ten cleared voices)
+- https://huggingface.co/rhasspy/piper-voices/tree/5ec43b186ef915a195d3ddbcfd9916e76c503c3f (the MODEL_CARDs of the ten cleared voices)
 - https://huggingface.co/kakao-enterprise/vits-vctk ; https://github.com/jaywalnut310/vits ; https://datashare.ed.ac.uk/handle/10283/3443
-- https://www.openslr.org/28/ , /26/ , /20/ , /17/ , /60/ ; https://www.openslr.org/resources/28/rirs_noises.zip (README, pointsource LICENSE, rir_list via range requests)
+- https://www.openslr.org/28/ , /26/ , /20/ , /17/ , /60/ , /109/ ; https://www.openslr.org/resources/28/rirs_noises.zip (README, pointsource LICENSE, rir_list via range requests)
 - https://www.iks.rwth-aachen.de/en/research/tools-downloads/databases/aachen-impulse-response-database/
 - https://github.com/espeak-ng/espeak-ng ; https://github.com/festvox/flite/blob/master/COPYING ; http://www.festvox.org/cmu_arctic/
 - https://en.uesp.net/wiki/Tes5Mod:EULA (Skyrim SE Creation Kit EULA)

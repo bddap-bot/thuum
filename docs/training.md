@@ -4,7 +4,7 @@ The pinned classifier (`data/hold-classifier.json`) is a uniform weight soup of 
 
 ## Dependencies
 
-Beyond `requirements-dev.txt`: transformers, onnx, onnxscript and soundfile; espeak-ng, flite and sox on the path; the ten cleared Piper voices from [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices) and their `.onnx.json` files in the directory named by `THUUM_PIPER_VOICES`; and [OpenSLR 28](https://www.openslr.org/28/) (`RIRS_NOISES`). The VITS VCTK model downloads from Hugging Face at its pinned revision.
+Beyond `requirements-dev.txt`: transformers, onnx, onnxscript and soundfile; espeak-ng, flite and sox on the path; the ten cleared Piper voices from [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices/tree/5ec43b186ef915a195d3ddbcfd9916e76c503c3f) and their `.onnx.json` files in the directory named by `THUUM_PIPER_VOICES`; and [OpenSLR 28](https://www.openslr.org/28/) (`RIRS_NOISES`). The VITS VCTK model downloads from Hugging Face at its pinned revision.
 
 ## Corpus
 

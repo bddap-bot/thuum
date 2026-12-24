@@ -296,15 +296,18 @@ Speech synthesisers:
   kal and kal16. Copyright (c) 1999-2017 Language Technologies Institute,
   Carnegie Mellon University; BSD-style license.
 - Piper (https://github.com/rhasspy/piper) with these voices from
-  https://huggingface.co/rhasspy/piper-voices, each trained from scratch
-  unless noted:
+  https://huggingface.co/rhasspy/piper-voices/tree/5ec43b186ef915a195d3ddbcfd9916e76c503c3f,
+  each trained from scratch unless noted:
     en_US libritts high - LibriTTS (Zen et al., 2019), CC BY 4.0,
         https://www.openslr.org/60/ ; derived from LibriSpeech (Panayotov et
         al., 2015) and LibriVox recordings
     en_US ljspeech medium - LJ Speech (Keith Ito, 2017), public domain
     en_US kristin, norman and john medium - LibriVox recordings, public
         domain (john fine-tuned from kristin)
-    en_GB cori medium - LibriVox recordings, public domain
+    en_GB cori medium - Hi-Fi Multi-Speaker English TTS Dataset (Bakhturina
+        et al., 2021), NVIDIA Corporation, CC BY 4.0,
+        https://www.openslr.org/109/ ; reader 92, fine-tuned from a base model
+        trained on the same recordings
     no_NO nvcc medium - CC0
     sv_SE nst medium - CC0
     nl_BE rdh medium - CC0
@@ -314,6 +317,8 @@ Speech synthesisers:
   trained on the CSTR VCTK Corpus 0.92 (Yamagishi, Veaux, MacDonald,
   University of Edinburgh), CC BY 4.0,
   https://datashare.ed.ac.uk/handle/10283/3443
+
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 
 Room impulse responses and noise, from the Room Impulse Response and Noise
 Database (OpenSLR SLR28, https://www.openslr.org/28/):
